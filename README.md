@@ -1,118 +1,148 @@
-# Wavelength Division Multiplexing (WDM) Simulation
+# Free-Space Optical Communication (FSO) Implementation
 
-## Aim 
-To simulate a WDM system using Python and analyze channel separation and insertion loss.
+## Aim: 
+To implement and analyze a free space optical communication link using a laser/LED transmitter and photodiode/APD receiver.
 
-## Apparatus/Software Required
-	Python (NumPy)
-	Google Colab or Jupyter Notebook
+## Apparatus/Software Required:
+Python Colab
 
-## Theory
-	WDM allows multiple optical signals at different wavelengths to be transmitted simultaneously over a single fiber.
-	Channel spacing determines spectral efficiency and crosstalk.
-	Insertion loss is the reduction in signal power due to multiplexing/demultiplexing.
+## Theory:
+	FSO uses light beams to transmit data through free space instead of fiber.
+	Performance depends on distance, alignment, and atmospheric attenuation.
+	Received power decreases exponentially with distance.
 
 ## Formula:
-"Insertion Loss (dB)"=P_in-P_out
-"Channel Spacing"=Δλ
+Loss=10⋅〖log⁡〗_10 (P_in/P_out )
 
 ## 1
-## Setup Environment
+## Setup the Transmitter
 Info
-Prepare Python environment for simulation.
-	Import NumPy and Matplotlib
-	Define channel wavelengths and powers
+Prepare the optical source for transmission.
+	Use a Laser/LED source
+	Mount it on an optical bench
+	Ensure stable power supply
 
 ## 2
-## Define WDM Parameters
-Specify input wavelengths and powers.
-Example: λ = [1550, 1552, 1554] nm, Pin = -2 dBm
-	Choose 3 channels
-	Assign equal input power
+## Align the Optical Path
+Warning
+Proper alignment ensures maximum received signal.
+	Place transmitter and receiver in line of sight
+	Adjust using lenses/mirrors if needed
+	Minimize beam divergence
 
 ## 3
-## Calculate Output Power
-Simulate insertion loss for each channel.
-Insertion Loss = Pin - Pout
-	Assume ~1 dB loss per channel
-	Compute Pout
+## Connect the Receiver
+Setup the photodiode/APD to detect the optical signal.
+	Mount detector opposite to transmitter
+	Connect to oscilloscope for signal observation
+	Record received power
 
 ## 4
-## Plot WDM Spectrum
-Visualize channel separation.
-	Use Matplotlib to plot wavelength vs power
-	Label each channel peak
+## Measure Received Power
+Collect data at different distances.
+Loss = 10 log10(Pin / Pout)
+	Vary distance (1 m, 5 m, 10 m, etc.)
+	Note received power in µW
+	Calculate link loss
 
 ## 5
-## Analyze Results
+## Plot Graphs
+Visualize performance of FSO link.
+	Plot Received Power vs Distance
+	Observe exponential decay trend
+	Compare with theoretical model
+
+## 6
+## Conclude Results
 Success
-Interpret the simulation output.
-	Channels separated with ~1–2 dB insertion loss
-	Verify spacing Δλ = 2 nm
+Summarize findings of the experiment.
+	Reliable communication up to ~10 m indoors
+	Loss increases with distance
+	Alignment critical for performance
 
 ## Sample Output
- <img width="623" height="478" alt="image" src="https://github.com/user-attachments/assets/7569e8ec-3417-4669-b37b-06029f87655a" />
 
- <img width="677" height="466" alt="image" src="https://github.com/user-attachments/assets/e937804f-b55d-4de9-ab1e-155e6bd01d8e" />
+<img width="630" height="467" alt="image" src="https://github.com/user-attachments/assets/0ec8bb24-ddfb-4d3a-b0f2-a5b661798ad4" />
+<img width="672" height="466" alt="image" src="https://github.com/user-attachments/assets/2a113e54-2433-4072-ba62-16539939e93a" />
+<img width="672" height="461" alt="image" src="https://github.com/user-attachments/assets/448e0d3f-a834-4e14-953f-4d429b7a9996" />
 
- <img width="652" height="456" alt="image" src="https://github.com/user-attachments/assets/d22a7a99-0cd4-439e-b49b-b9dde93ab78b" />
-
-## Python Code 
+## Python Code
 ```
+
 import numpy as np
 import matplotlib.pyplot as plt
 
-w = np.linspace(1545, 1555, 1000)
-c, b, n = 1550, 0.2, 5
+# Parameters
+lambda_nm = 1550
+lambda0 = 550
+L = 2
+V_range = np.linspace(0.1, 20, 100)
+R_range = np.linspace(0, 50, 100)
 
-def signal(spacing):
-    return [np.exp(-(w-(c+(i-2)*spacing))**2/(2*b**2))
-            for i in range(n)]
+# Kruse Model
+def kruse_q(V):
+    if V > 50:
+        return 1.6
+    elif V > 6:
+        return 1.3
+    else:
+        return 0.585 * (V ** (1/3)) + 0.34
 
-# Graph 1: Individual channels
-ch = signal(0.8)
+# Atmospheric Attenuation
+q_values = np.array([kruse_q(v) for v in V_range])
+alpha = (3.91 / V_range) * ((lambda_nm / lambda0) ** (-q_values))
+tau = 4.343 * alpha * L
+
+# Rain Attenuation
+A_rain = 1.076 * (R_range ** 0.67)
+
+# Graph 1: Attenuation vs Visibility
 plt.figure()
-for i, p in enumerate(ch):
-    plt.plot(w, p, '--', label=f'Ch {i+1}')
-plt.title("Individual WDM Channels")
-plt.xlabel("Wavelength (nm)")
-plt.ylabel("Power")
-plt.legend()
+plt.plot(V_range, tau)
+plt.xlabel("Visibility (km)")
+plt.ylabel("Atmospheric Attenuation (dB)")
+plt.title("FSO Attenuation vs Visibility (Kruze Model)")
 plt.grid()
 plt.show()
 
-# Graph 2: Multiplexed signal
+# Graph 2: Rain Attenuation
 plt.figure()
-plt.plot(w, np.sum(ch, axis=0))
-plt.title("Multiplexed WDM Signal")
-plt.xlabel("Wavelength (nm)")
-plt.ylabel("Power")
+plt.plot(R_range, A_rain)
+plt.xlabel("Rain Rate (mm/hr)")
+plt.ylabel("Rain Attenuation (dB/km)")
+plt.title("Rain Attenuation in FSO Link")
 plt.grid()
 plt.show()
 
-# Graph 3: Effect of channel spacing
+# Graph 3: Attenuation vs Wavelength
+lambda_range = np.linspace(800, 1600, 100)
+tau_lambda = []
+
+for lam in lambda_range:
+    q = kruse_q(2)
+    alpha_l = (3.91 / 2) * ((lam / lambda0) ** (-q))
+    tau_l = 4.343 * alpha_l * L
+    tau_lambda.append(tau_l)
+
 plt.figure()
-for s in [0.2, 0.8, 1.6]:
-    plt.plot(w, np.sum(signal(s), axis=0), label=f'{s} nm')
-plt.title("Effect of Channel Spacing")
+plt.plot(lambda_range, tau_lambda)
 plt.xlabel("Wavelength (nm)")
-plt.ylabel("Power")
-plt.legend()
+plt.ylabel("Attenuation (dB)")
+plt.title("Attenuation vs Wavelength (Fog Condition)")
 plt.grid()
 plt.show()
-
-# Insertion loss
-Pin, loss = -2, 1
-print("Input Power:", Pin, "dBm")
-print("Output Power:", Pin-loss, "dBm")
-print("Insertion Loss:", loss, "dB")
 ```
+## TABULATION 
+<img width="1280" height="942" alt="image" src="https://github.com/user-attachments/assets/abdef79f-5a62-4343-a5c6-e1c97f864a4d" />
+
 
 ## Output
-<img width="567" height="455" alt="image" src="https://github.com/user-attachments/assets/a92f9b3d-0b7a-4bb1-99be-3ca4f2eb14a9" />
-<img width="567" height="455" alt="image" src="https://github.com/user-attachments/assets/a2672310-3f91-4421-bfd9-e9c72fc2d15b" />
-<img width="567" height="455" alt="image" src="https://github.com/user-attachments/assets/49f63fcf-a592-4bc4-8e41-58dfdabb91f2" />
+<img width="571" height="455" alt="image" src="https://github.com/user-attachments/assets/b17fcd8d-e78f-4772-b79e-7a5c2b6509cd" />
+
+<img width="562" height="455" alt="image" src="https://github.com/user-attachments/assets/257e3a67-9224-417f-8e5d-a5f54b884fce" />
+
+<img width="563" height="455" alt="image" src="https://github.com/user-attachments/assets/5fce69f3-74c0-42ed-bc5a-40ae132659fa" />
 
 
-## Result 
-The WDM system was successfully simulated using Python. Multiple optical signals with different wavelengths were multiplexed into a single optical channel and separated at the receiver.
+## Result
+Reliable FSO link up to ~10 m indoors; beyond that, signal quality degrades significantly.
